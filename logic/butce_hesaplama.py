@@ -91,4 +91,27 @@ def rozetleri_kontrol_et(islemler, aylik_limit, yil_ay):
     hedef_avcisi = ozet["toplam_gelir"] > 0 and ozet["net_bakiye"] >= (ozet["toplam_gelir"] * 0.20)
 
     # 3. Düzenli Kayıtçı: Aynı ay içinde en az 5 farklı günde işlem kaydı girildiyse
-    farkli_gunler = {
+    farkli_gunler = {str(i.get("tarih", "")) for i in aylik_islemler if i.get("tarih")}
+    duzenli_kayitci = len(farkli_gunler) >= 5
+
+    return {
+        "Disiplinli Bütçeci": disiplinli,
+        "Hedef Avcısı": hedef_avcisi,
+        "Düzenli Kayıtçı": duzenli_kayitci,
+    }
+
+
+if __name__ == "__main__":
+    ornek_islemler = [
+        {"id": 1, "tur": "gelir", "kategori": "Maaş", "tutar": 10000.0, "tarih": "2026-12-01"},
+        {"id": 2, "tur": "gider", "kategori": "Kira", "tutar": 5000.0, "tarih": "2026-12-02"},
+        {"id": 3, "tur": "gider", "kategori": "Market", "tutar": 1500.0, "tarih": "2026-12-05"},
+        {"id": 4, "tur": "gider", "kategori": "Fatura", "tutar": 800.0, "tarih": "2026-12-10"},
+        {"id": 5, "tur": "gider", "kategori": "Ulaşım", "tutar": 700.0, "tarih": "2026-12-15"},
+    ]
+
+    ozet = aylik_ozet_hesapla(ornek_islemler, "2026-12")
+    print("Aylık Özet:", ozet)
+    print("Kategori Dağılımı:", kategori_dagilimi(ornek_islemler, "2026-12"))
+    print("Limit Durumu (%80):", limit_durumu_kontrol(ozet["toplam_gider"], 10000.0))
+    print("Rozetler:", rozetleri_kontrol_et(ornek_islemler, 10000.0, "2026-12"))
