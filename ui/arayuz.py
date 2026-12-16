@@ -48,7 +48,7 @@ class BudgetTrackerApp:
         self.stilleri_ayarla()
 
         self.aktif_kullanici = None
-        self.guncel_ay = datetime.now().strftime("%Y-%m")  # Örn: "2026-12"
+        self.guncel_ay = datetime.now().strftime("%Y-%m")
         self.yedek_veriler = self.ornek_veri_olustur()
         self.giris_ekrani_olustur()
 
@@ -127,7 +127,7 @@ class BudgetTrackerApp:
             widget.destroy()
 
     # ==========================================
-    # 1. GİRİŞ VE KAYIT EKRANI (Beyza'nın Modülüyle Entegre)
+    # 1. GİRİŞ VE KAYIT EKRANI
     # ==========================================
     def giris_ekrani_olustur(self):
         self.ekrani_temizle()
@@ -501,13 +501,29 @@ class BudgetTrackerApp:
         self.ent_hedef_tutar.delete(0, tk.END)
         self.ekrani_guncelle()
 
-    def hedefe_para_ekle_tiklandi(self, hedef_id, miktar=500.00):
+    def hedefe_para_ekle_tiklandi(self, hedef_id, tutar_kutusu):
+        tutar_metni = tutar_kutusu.get().strip()
+        if not tutar_metni:
+            messagebox.showwarning("Eksik Bilgi", "Lütfen ayırmak istediğiniz tutarı girin.")
+            return
+
         kid = self.aktif_kullanici["id"]
         if VERI_MODULU_AKTIF and hasattr(vm, "hedefe_para_ayir"):
-            basarili, hedef, mesaj = vm.hedefe_para_ayir(kid, hedef_id, miktar)
-            if basarili and hedef and hedef.get("tamamlandi_mi"):
+            basarili, hedef, mesaj = vm.hedefe_para_ayir(kid, hedef_id, tutar_metni)
+            if not basarili:
+                messagebox.showerror("Hata", mesaj)
+                return
+            if hedef and hedef.get("tamamlandi_mi"):
                 messagebox.showinfo("Tebrikler 🎀", f"'{hedef['baslik']}' hedefine ulaştın ve 'Hedef Avcısı' rozetini kazandın!")
         else:
+            try:
+                miktar = round(float(tutar_metni.replace(",", ".")), 2)
+                if miktar <= 0:
+                    raise ValueError
+            except ValueError:
+                messagebox.showerror("Geçersiz Tutar", "Tutar sıfırdan büyük sayısal bir değer olmalıdır!")
+                return
+
             for h in self.yedek_veriler["hedefler"]:
                 if h["id"] == hedef_id and not h["tamamlandi_mi"]:
                     h["birikmis_tutar"] = round(h["birikmis_tutar"] + miktar, 2)
@@ -525,7 +541,6 @@ class BudgetTrackerApp:
     def ekrani_guncelle(self):
         kid = self.aktif_kullanici["id"]
 
-        # 1. İşlemleri Çek (Beyza'nın modülünden)
         if VERI_MODULU_AKTIF and hasattr(vm, "islemleri_listele"):
             tum_islemler, _ = vm.islemleri_listele(kid)
             limitler = vm.limitleri_listele(kid, self.guncel_ay)
@@ -535,7 +550,6 @@ class BudgetTrackerApp:
             limitler = [l for l in self.yedek_veriler["limitler"] if l["kullanici_id"] == kid and l["ay"] == self.guncel_ay]
             hedefler = [h for h in self.yedek_veriler["hedefler"] if h["kullanici_id"] == kid]
 
-        # Tabloyu Yenile
         for satir in self.tablo.get_children():
             self.tablo.delete(satir)
 
@@ -553,7 +567,6 @@ class BudgetTrackerApp:
                 kat_gorunum = KATEGORI_KOD_TO_GORUNUM.get(i["kategori"], i["kategori"])
                 self.tablo.insert("", tk.END, values=(i["id"], i["tarih"], i["tur"].upper(), kat_gorunum, f"{i['tutar']:.2f}", i.get("aciklama") or "-"))
 
-        # 2. Aylık Özet & Kategori Dağılımı (Nezehat'ın modülünden)
         if MANTIK_MODULU_AKTIF and hasattr(bh, "aylik_ozet_hesapla"):
             ozet = bh.aylik_ozet_hesapla(tum_islemler, self.guncel_ay)
             toplam_gelir = ozet["toplam_gelir"]
@@ -587,7 +600,6 @@ class BudgetTrackerApp:
                  f"{dagilim_metni}"
         )
 
-        # 3. Limit Kontrolleri (Nezehat'ın limit_durumu_kontrol fonksiyonu ile)
         for w in self.uyari_alani.winfo_children():
             w.destroy()
 
@@ -624,7 +636,6 @@ class BudgetTrackerApp:
 
         self.lbl_limit_listesi.config(text=limit_metni)
 
-        # 4. Tasarruf Hedefleri
         for w in self.hedef_cercevesi.winfo_children():
             w.destroy()
 
@@ -642,20 +653,27 @@ class BudgetTrackerApp:
 
             alt_satir = tk.Frame(satir_frame, bg=BG_KART)
             alt_satir.pack(fill="x", pady=3)
-            bar = ttk.Progressbar(alt_satir, style="Pink.Horizontal.TProgressbar", length=400, mode="determinate", value=oran)
+            bar = ttk.Progressbar(alt_satir, style="Pink.Horizontal.TProgressbar", length=360, mode="determinate", value=oran)
             bar.pack(side="left")
 
             if not h["tamamlandi_mi"]:
-                tk.Button(
-                    alt_satir, text="+500 TL Ayır 🎀", bg=PEMBE_ACIK, fg=BG_HEADER,
-                    font=("Segoe UI", 8, "bold"), relief="flat", padx=10, pady=3, cursor="hand2",
-                    command=lambda hid=h["id"]: self.hedefe_para_ekle_tiklandi(hid, 500.0)
-                ).pack(side="left", padx=10)
+                tk.Label(alt_satir, text="Tutar (TL):", bg=BG_KART, fg=YAZI_SOLUK, font=("Segoe UI", 8, "bold")).pack(side="left", padx=(12, 4))
+                ent_miktar = ttk.Entry(alt_satir, width=10)
+                ent_miktar.pack(side="left")
 
-        # 5. Rozetleri Güncelle ve Göster (Beyza + Nezehat Entegrasyonu)
+                tk.Button(
+                    alt_satir, text="+ Para Ayır 🎀", bg=PEMBE_ACIK, fg=BG_HEADER,
+                    font=("Segoe UI", 8, "bold"), relief="flat", padx=10, pady=3, cursor="hand2",
+                    command=lambda hid=h["id"], kutu=ent_miktar: self.hedefe_para_ekle_tiklandi(hid, kutu)
+                ).pack(side="left", padx=8)
+
         toplam_limit = sum(l["limit_tutari"] for l in limitler)
         if MANTIK_MODULU_AKTIF and hasattr(bh, "rozetleri_kontrol_et"):
-            rozet_durumu = bh.rozetleri_kontrol_et(tum_islemler, toplam_limit, self.guncel_ay)
+            try:
+                rozet_durumu = bh.rozetleri_kontrol_et(tum_islemler, toplam_limit, self.guncel_ay, hedefler)
+            except TypeError:
+                rozet_durumu = bh.rozetleri_kontrol_et(tum_islemler, toplam_limit, self.guncel_ay)
+
             for rozet_adi, kazanildi in rozet_durumu.items():
                 if kazanildi and VERI_MODULU_AKTIF and hasattr(vm, "rozet_ekle"):
                     vm.rozet_ekle(kid, rozet_adi)
@@ -665,5 +683,21 @@ class BudgetTrackerApp:
         else:
             rozetler = self.aktif_kullanici.get("rozetler", [])
 
-        rozet_metni = "\n".join([f"🏆 {r}" for r in rozetler]) if rozetler else "Henüz kazanılmış rozet yok."
-        self.lbl_rozetler.config(text=rozet_metni)
+        rozet_rehberi = [
+            ("Disiplinli Bütçeci", "Tebrikler, bu ay sıkı birikimci! Bütçe limitlerini hiç aşmadan tamamladın."),
+            ("Hedef Avcısı", "Vurdu gol oldu! İlk tasarruf hedefini tamamladın veya gelirinin %20'sini biriktirdin."),
+            ("Düzenli Kayıtçı", "Disiplin kraliçesi! Farklı günlerde üşenmeden düzenli gelir/gider kaydı girdin."),
+            ("İlk Adım Ustası", "Bütçe yolculuğuna resmen başladın! İlk gelir ve gider kayıtlarını girdin."),
+            ("Kahve Bütçesi Koruyucusu", "Dışarıda eğlence/kahve harcamalarını 500 TL altında tuttun, cüzdanın mutlu!"),
+            ("Kumbara Kraliçesi", "Tasarruf hedeflerinde toplam 5.000 TL ve üzeri birikim yaptın, helal olsun!"),
+            ("Tasarruf Canavarı", "Bu ay gelirinin yarısından fazlasını (%50+) harcamayıp cebinde tuttun!")
+        ]
+
+        satirlar = []
+        for ad, aciklama in rozet_rehberi:
+            if ad in rozetler:
+                satirlar.append(f"🏆 [KAZANILDI] {ad} ✨ — {aciklama}")
+            else:
+                satirlar.append(f"🔒 [KİLİTLİ] {ad} — ({aciklama})")
+
+        self.lbl_rozetler.config(text="\n\n".join(satirlar))

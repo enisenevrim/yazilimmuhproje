@@ -79,26 +79,49 @@ def limit_durumu_kontrol(toplam_gider, aylik_limit):
         }
 
 
-def rozetleri_kontrol_et(islemler, aylik_limit, yil_ay):
-    """Kullanıcının ilgili ayda 3 temel rozeti kazanıp kazanmadığını kontrol eder."""
+def rozetleri_kontrol_et(islemler, aylik_limit, yil_ay, hedefler=None):
+    """Kullanıcının ilgili ayda 7 farklı neşeli rozeti kazanıp kazanmadığını kontrol eder."""
     ozet = aylik_ozet_hesapla(islemler, yil_ay)
     aylik_islemler = [i for i in islemler if str(i.get("tarih", "")).startswith(yil_ay)]
+    hedefler = hedefler or []
 
-    # 1. Disiplinli Bütçeci: Limit tanımlıysa ve ay içinde en az 1 gider olup limit aşılmadıysa
+    # 1. Disiplinli Bütçeci
     disiplinli = aylik_limit > 0 and 0 < ozet["toplam_gider"] <= aylik_limit
 
-    # 2. Hedef Avcısı: Gelir varsa ve net bakiye gelirin en az %20'si kadarsa
-    hedef_avcisi = ozet["toplam_gelir"] > 0 and ozet["net_bakiye"] >= (ozet["toplam_gelir"] * 0.20)
+    # 2. Hedef Avcısı
+    hedef_tamam = any(h.get("tamamlandi_mi") for h in hedefler)
+    hedef_avcisi = hedef_tamam or (ozet["toplam_gelir"] > 0 and ozet["net_bakiye"] >= (ozet["toplam_gelir"] * 0.20))
 
-    # 3. Düzenli Kayıtçı: Aynı ay içinde en az 5 farklı günde işlem kaydı girildiyse
+    # 3. Düzenli Kayıtçı
     farkli_gunler = {str(i.get("tarih", "")) for i in aylik_islemler if i.get("tarih")}
     duzenli_kayitci = len(farkli_gunler) >= 5
+
+    # 4. İlk Adım Ustası: En az 1 gelir ve 1 gider kaydı varsa
+    gelir_var = any(i.get("tur") == "gelir" for i in islemler)
+    gider_var = any(i.get("tur") == "gider" for i in islemler)
+    ilk_adim = gelir_var and gider_var
+
+    # 5. Kahve Bütçesi Koruyucusu: Eğlence harcaması 500 TL altındaysa (ve en az 1 gider varsa)
+    eglence_gideri = sum(float(i.get("tutar", 0)) for i in aylik_islemler if i.get("tur") == "gider" and i.get("kategori") == "eglence")
+    kahve_koruyucu = ozet["toplam_gider"] > 0 and eglence_gideri < 500.0
+
+    # 6. Kumbara Kraliçesi: Hedeflerde biriken toplam para >= 5000 TL ise
+    toplam_birikim = sum(float(h.get("birikmis_tutar", 0)) for h in hedefler)
+    kumbara_kralicesi = toplam_birikim >= 5000.0
+
+    # 7. Tasarruf Canavarı: Net bakiye toplam gelirin %50'sinden fazlaysa
+    tasarruf_canavari = ozet["toplam_gelir"] > 0 and ozet["net_bakiye"] >= (ozet["toplam_gelir"] * 0.50)
 
     return {
         "Disiplinli Bütçeci": disiplinli,
         "Hedef Avcısı": hedef_avcisi,
         "Düzenli Kayıtçı": duzenli_kayitci,
+        "İlk Adım Ustası": ilk_adim,
+        "Kahve Bütçesi Koruyucusu": kahve_koruyucu,
+        "Kumbara Kraliçesi": kumbara_kralicesi,
+        "Tasarruf Canavarı": tasarruf_canavari,
     }
+    
 
 
 if __name__ == "__main__":

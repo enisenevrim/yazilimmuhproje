@@ -1,6 +1,141 @@
 {
-  "kullanicilar": [],
-  "islemler": [],
-  "limitler": [],
-  "hedefler": []
+  "kullanicilar": [
+    {
+      "id": 1,
+      "kullanici_adi": "sadecenise",
+      "eposta": "enise@mail.com",
+      "sifre": "123456",
+      "rozetler": [
+        "Hedef Avcısı",
+        "Disiplinli Bütçeci",
+        "İlk Adım Ustası",
+        "Kahve Bütçesi Koruyucusu",
+        "Kumbara Kraliçesi"
+      ]
+    },
+    {
+      "id": 2,
+      "kullanici_adi": "nezo",
+      "eposta": "nezo@gmail.com",
+      "sifre": "nezo123",
+      "rozetler": [
+        "Kahve Bütçesi Koruyucusu",
+        "Hedef Avcısı",
+        "İlk Adım Ustası",
+        "Tasarruf Canavarı",
+        "Disiplinli Bütçeci",
+        "Kumbara Kraliçesi"
+      ]
+    }
+  ],
+  "islemler": [
+    {
+      "id": 1,
+      "kullanici_id": 1,
+      "tur": "gelir",
+      "tutar": 5.0,
+      "kategori": "burs_maas",
+      "tarih": "2026-12-16",
+      "aciklama": "burs"
+    },
+    {
+      "id": 2,
+      "kullanici_id": 1,
+      "tur": "gider",
+      "tutar": 10.0,
+      "kategori": "burs_maas",
+      "tarih": "2026-12-16",
+      "aciklama": "babam"
+    },
+    {
+      "id": 3,
+      "kullanici_id": 1,
+      "tur": "gider",
+      "tutar": 600.0,
+      "kategori": "eglence",
+      "tarih": "2026-12-16",
+      "aciklama": ""
+    },
+    {
+      "id": 4,
+      "kullanici_id": 2,
+      "tur": "gider",
+      "tutar": 2000.0,
+      "kategori": "market",
+      "tarih": "2026-12-16",
+      "aciklama": "market alışverişi"
+    },
+    {
+      "id": 5,
+      "kullanici_id": 2,
+      "tur": "gelir",
+      "tutar": 10000.0,
+      "kategori": "burs_maas",
+      "tarih": "2026-12-16",
+      "aciklama": "babam attı"
+    },
+    {
+      "id": 6,
+      "kullanici_id": 2,
+      "tur": "gider",
+      "tutar": 200.0,
+      "kategori": "eglence",
+      "tarih": "2026-12-16",
+      "aciklama": "kahve aldım"
+    }
+  ],
+  "limitler": [
+    {
+      "kullanici_id": 1,
+      "kategori": "eglence",
+      "ay": "2026-12",
+      "limit_tutari": 5000.0
+    },
+    {
+      "kullanici_id": 1,
+      "kategori": "fatura",
+      "ay": "2026-12",
+      "limit_tutari": 500.0
+    },
+    {
+      "kullanici_id": 2,
+      "kategori": "market",
+      "ay": "2026-12",
+      "limit_tutari": 100.0
+    }
+  ],
+  "hedefler": [
+    {
+      "id": 1,
+      "kullanici_id": 1,
+      "baslik": "fotoğraf makinesi",
+      "hedef_tutar": 20000.0,
+      "birikmis_tutar": 20000.0,
+      "tamamlandi_mi": true
+    },
+    {
+      "id": 2,
+      "kullanici_id": 1,
+      "baslik": "ev",
+      "hedef_tutar": 15.0,
+      "birikmis_tutar": 500.0,
+      "tamamlandi_mi": true
+    },
+    {
+      "id": 3,
+      "kullanici_id": 1,
+      "baslik": "pc",
+      "hedef_tutar": 20.0,
+      "birikmis_tutar": 19.0,
+      "tamamlandi_mi": false
+    },
+    {
+      "id": 4,
+      "kullanici_id": 2,
+      "baslik": "pc",
+      "hedef_tutar": 40000.0,
+      "birikmis_tutar": 10000.0,
+      "tamamlandi_mi": false
+    }
+  ]
 }
